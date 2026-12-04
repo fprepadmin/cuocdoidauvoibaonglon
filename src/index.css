@@ -1,0 +1,167 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-heading: 'Lexend', 'Be Vietnam Pro', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: #fffdf7;
+    color: #0f172a;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+    user-select: none;
+  }
+
+  input, textarea, select {
+    user-select: text;
+    font-family: var(--font-sans);
+  }
+
+  button, [role="button"], a {
+    touch-action: manipulation;
+  }
+
+  h1, h2, h3, h4, .font-heading {
+    font-family: var(--font-heading);
+    letter-spacing: -0.01em;
+  }
+
+  .font-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Unified Bright Editorial Game Background */
+.bg-station-light,
+.bg-cosmic-grid {
+  background-color: #fffdf7;
+  background-image:
+    radial-gradient(ellipse at 50% -10%, rgba(251, 191, 36, 0.18) 0%, transparent 55%),
+    radial-gradient(ellipse at 90% 30%, rgba(56, 189, 248, 0.12) 0%, transparent 45%),
+    radial-gradient(ellipse at 10% 80%, rgba(249, 115, 22, 0.10) 0%, transparent 45%),
+    radial-gradient(rgba(217, 119, 6, 0.08) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 24px 24px;
+  background-position: center top;
+}
+
+/* Floating animation */
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+.animate-float {
+  animation: float 4s ease-in-out infinite;
+}
+
+/* Shake animation for error */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-5px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+.animate-shake {
+  animation: shake 0.35s ease-in-out;
+}
+
+/* Light Glass Cards */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 2px solid rgba(253, 224, 71, 0.65);
+  box-shadow: 0 8px 24px -8px rgba(217, 119, 6, 0.12);
+}
+
+.glass-panel-glow {
+  background: rgba(255, 255, 255, 0.98);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 2px solid rgba(245, 158, 11, 0.45);
+  box-shadow: 0 14px 32px -10px rgba(217, 119, 6, 0.18), 0 4px 12px rgba(15, 23, 42, 0.04);
+}
+
+/* 3D Tactile Buttons */
+.btn-3d-yellow {
+  background: linear-gradient(180deg, #fde047 0%, #f59e0b 65%, #d97706 100%);
+  border-top: 1.5px solid rgba(255, 255, 255, 0.75);
+  border-bottom: 4px solid #92400e;
+  box-shadow: 0 6px 18px rgba(245, 158, 11, 0.32);
+  color: #1e1b4b;
+  font-family: var(--font-heading);
+  font-weight: 900;
+  transition: all 0.12s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.btn-3d-yellow:hover {
+  filter: brightness(1.04);
+  box-shadow: 0 8px 22px rgba(245, 158, 11, 0.42);
+}
+.btn-3d-yellow:active {
+  transform: translateY(3px);
+  border-bottom-width: 1.5px;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.25);
+}
+
+.btn-3d-cyan {
+  background: linear-gradient(180deg, #7dd3fc 0%, #0ea5e9 65%, #0284c7 100%);
+  border-top: 1.5px solid rgba(255, 255, 255, 0.75);
+  border-bottom: 4px solid #075985;
+  box-shadow: 0 6px 18px rgba(14, 165, 233, 0.30);
+  color: #ffffff;
+  font-family: var(--font-heading);
+  font-weight: 900;
+  transition: all 0.12s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.btn-3d-cyan:hover {
+  filter: brightness(1.05);
+}
+.btn-3d-cyan:active {
+  transform: translateY(3px);
+  border-bottom-width: 1.5px;
+}
+
+.btn-3d-purple {
+  background: linear-gradient(180deg, #a78bfa 0%, #7c3aed 65%, #6d28d9 100%);
+  border-top: 1.5px solid rgba(255, 255, 255, 0.5);
+  border-bottom: 4px solid #4c1d95;
+  box-shadow: 0 6px 18px rgba(124, 58, 237, 0.28);
+  color: #ffffff;
+  font-family: var(--font-heading);
+  font-weight: 800;
+  transition: all 0.12s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.btn-3d-purple:active {
+  transform: translateY(3px);
+  border-bottom-width: 1.5px;
+}
+
+/* Perspective card flip for Round 2 */
+.perspective-1000 { perspective: 1000px; }
+.transform-style-3d { transform-style: preserve-3d; }
+.backface-hidden { backface-visibility: hidden; }
+.rotate-y-180 { transform: rotateY(180deg); }
+
+/* Clean Scrollbars */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #fef3c7; }
+::-webkit-scrollbar-thumb { background: #f59e0b; border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: #d97706; }
