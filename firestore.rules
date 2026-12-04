@@ -1,0 +1,228 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // This security rules file assumes the following data structures:
+    //
+    // Collection: station_attempts
+    // Document ID: {attemptId} (e.g. "att_<timestamp>_<suffix>", 1..100 chars)
+    // Fields:
+    //   - id: string (required, immutable, 1..100 chars, must match attemptId)
+    //   - studentName: string (required, 1..100 chars)
+    //   - school: string (required, 1..120 chars)
+    //   - round1Score: number (required, 0..100000)
+    //   - round1Time: number (required, 0..86400)
+    //   - round2Score: number (required, 0..100000)
+    //   - round2Time: number (required, 0..86400)
+    //   - totalScore: number (required, 0..200000)
+    //   - totalTime: number (required, 0..86400)
+    //   - isPassed: bool (required)
+    //   - completedAt: string (required, immutable, ISO 8601 date string, <= 40 chars)
+    //
+    // Collection: station_config
+    // Document ID: main (only 'main' is permitted)
+    // Fields:
+    //   - stationName: string (required, 1..150 chars)
+    //   - slogan: string (optional, 0..250 chars)
+    //   - totalTimeLimit: number (required, 10..7200)
+    //   - round1TimeLimit: number (required, 10..7200)
+    //   - round1QuestionCount: number (required, 1..50)
+    //   - round1ScorePerMatch: number (required, 1..1000)
+    //   - round2TimeLimit: number (required, 10..7200)
+    //   - round2PairCount: number (required, 1..50)
+    //   - round2ScorePerPair: number (required, 1..1000)
+    //   - speedBonusMultiplier: number (optional, 0..10)
+    //
+    // Collection: question_banks
+    // Document ID: round1 | round2
+    // Fields:
+    //   - items: list (required, 0..200 items)
+    //
+    // Note: The current Open Day webgame client (src/services/store.js) does
+    // not authenticate users with Firebase Auth. Reads, guest attempt writes,
+    // and admin operations are permitted with strict schema/type/size
+    // validation so the live station functions, while arbitrary fields and
+    // oversized payloads are rejected. Consider adding Firebase Auth (e.g.
+    // Anonymous Auth + Admin Custom Claims) before broad production use.
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if user owns the resource (for user-owned documents)
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Check if user is owner based on document's uid field
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.uid;
+    }
+
+    // Verify UID hasn't been tampered with on create
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == request.auth.uid;
+    }
+
+    // Ensure uid field is not modified on update
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == resource.data.uid;
+    }
+
+    // Validate required fields exist
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that the document contains only the allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate that immutable fields have not changed on update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Validate string length
+    function validStringLength(field, minLen, maxLen) {
+      return request.resource.data[field] is string &&
+        request.resource.data[field].size() >= minLen &&
+        request.resource.data[field].size() <= maxLen;
+    }
+
+    // Validate optional string (if present, must be string and within length)
+    function isValidOptionalString(field, minLen, maxLen) {
+      return !(field in request.resource.data) ||
+        (request.resource.data[field] is string &&
+         request.resource.data[field].size() >= minLen &&
+         request.resource.data[field].size() <= maxLen);
+    }
+
+    // Validate ISO 8601 date string format (YYYY-MM-DDTHH:MM:SS...)
+    function isValidDateString(dateStr) {
+      return dateStr is string &&
+        dateStr.size() <= 40 &&
+        dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$");
+    }
+
+    // Validate numeric range
+    function isNumberInRange(val, minVal, maxVal) {
+      return val is number && val >= minVal && val <= maxVal;
+    }
+
+    // Validate that a list is a list and enforces size limits
+    function isValidList(listVal, maxSize) {
+      return listVal is list && listVal.size() <= maxSize;
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function isValidAttempt(data, attemptId) {
+      let requiredFields = [
+        'id', 'studentName', 'school',
+        'round1Score', 'round1Time',
+        'round2Score', 'round2Time',
+        'totalScore', 'totalTime',
+        'isPassed', 'completedAt'
+      ];
+      return hasOnlyAllowedFields(requiredFields) &&
+        hasRequiredFields(requiredFields) &&
+        validStringLength('id', 1, 100) &&
+        data.id == attemptId &&
+        validStringLength('studentName', 1, 100) &&
+        validStringLength('school', 1, 120) &&
+        isNumberInRange(data.round1Score, 0, 100000) &&
+        isNumberInRange(data.round1Time, 0, 86400) &&
+        isNumberInRange(data.round2Score, 0, 100000) &&
+        isNumberInRange(data.round2Time, 0, 86400) &&
+        isNumberInRange(data.totalScore, 0, 200000) &&
+        isNumberInRange(data.totalTime, 0, 86400) &&
+        data.isPassed is bool &&
+        isValidDateString(data.completedAt);
+    }
+
+    function isValidStationConfig(data) {
+      let allowedFields = [
+        'stationName', 'slogan', 'totalTimeLimit',
+        'round1TimeLimit', 'round1QuestionCount', 'round1ScorePerMatch',
+        'round2TimeLimit', 'round2PairCount', 'round2ScorePerPair',
+        'speedBonusMultiplier'
+      ];
+      let requiredFields = [
+        'stationName', 'totalTimeLimit',
+        'round1TimeLimit', 'round1QuestionCount', 'round1ScorePerMatch',
+        'round2TimeLimit', 'round2PairCount', 'round2ScorePerPair'
+      ];
+      return hasOnlyAllowedFields(allowedFields) &&
+        hasRequiredFields(requiredFields) &&
+        validStringLength('stationName', 1, 150) &&
+        isValidOptionalString('slogan', 0, 250) &&
+        isNumberInRange(data.totalTimeLimit, 10, 7200) &&
+        isNumberInRange(data.round1TimeLimit, 10, 7200) &&
+        isNumberInRange(data.round1QuestionCount, 1, 50) &&
+        isNumberInRange(data.round1ScorePerMatch, 1, 1000) &&
+        isNumberInRange(data.round2TimeLimit, 10, 7200) &&
+        isNumberInRange(data.round2PairCount, 1, 50) &&
+        isNumberInRange(data.round2ScorePerPair, 1, 1000) &&
+        (!('speedBonusMultiplier' in data) || isNumberInRange(data.speedBonusMultiplier, 0, 10));
+    }
+
+    function isValidQuestionBank(data) {
+      return hasOnlyAllowedFields(['items']) &&
+        hasRequiredFields(['items']) &&
+        isValidList(data.items, 200);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Student game attempts: public read for live leaderboard & admin dashboard,
+    // strictly validated create/update for guest submissions, delete for station reset.
+    match /station_attempts/{attemptId} {
+      allow read: if true;
+      allow create: if isValidAttempt(request.resource.data, attemptId);
+      allow update: if isValidAttempt(request.resource.data, attemptId) &&
+        areImmutableFieldsUnchanged(['id', 'completedAt']);
+      allow delete: if true;
+    }
+
+    // Station configuration ('main' document only)
+    match /station_config/{configId} {
+      allow read: if configId == 'main';
+      allow create, update: if configId == 'main' &&
+        isValidStationConfig(request.resource.data);
+      allow delete: if false;
+    }
+
+    // Question banks ('round1' and 'round2' documents only)
+    match /question_banks/{bankId} {
+      allow read: if bankId in ['round1', 'round2'];
+      allow create, update: if bankId in ['round1', 'round2'] &&
+        isValidQuestionBank(request.resource.data);
+      allow delete: if false;
+    }
+
+    // Default deny for all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

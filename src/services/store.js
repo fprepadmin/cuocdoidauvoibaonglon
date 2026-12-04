@@ -10,7 +10,7 @@ export const DEFAULT_FIREBASE_CONFIG = {
   storageBucket: "cuocdoidauvoibaonglon.firebasestorage.app",
   messagingSenderId: "725167740196",
   appId: "1:725167740196:web:3bcfb5769592dd3cbc8fb1",
-  databaseURL: "https://cuocdoidauvoibaonglon-default-rtdb.firebaseio.com"
+  databaseURL: "https://cuocdoidauvoibaonglon-default-rtdb.asia-southeast1.firebasedatabase.app"
 };
 
 // Storage keys
@@ -19,7 +19,7 @@ const STORAGE_KEYS = {
   ROUND2: 'cod_station_round2_v2',
   SETTINGS: 'cod_station_settings_v4',
   ATTEMPTS: 'cod_station_attempts_v1',
-  FIREBASE_CONFIG: 'cod_station_firebase_config_v1',
+  FIREBASE_CONFIG: 'cod_station_firebase_config_v2',
   CLOUDINARY_CONFIG: 'cod_station_cloudinary_config_v1'
 };
 
@@ -164,6 +164,8 @@ class StationStore {
           this.mergeAttemptsFromCloud(cloudAttempts);
         }
       }, (err) => {
+        this.firebaseStatus.firestore = false;
+        this.firebaseStatus.firestoreError = err.code || err.message;
         console.warn('Firestore listener notice:', err.message);
       });
 
@@ -177,6 +179,24 @@ class StationStore {
           this.notifyListeners({ type: 'SETTINGS', data: merged });
         }
       }, () => {});
+
+      // Listen to question_banks/round1 & round2
+      if (this.unsubFirestoreBanks) this.unsubFirestoreBanks();
+      const unsubR1 = onSnapshot(doc(this.firestore, 'question_banks', 'round1'), (docSnap) => {
+        if (docSnap.exists() && Array.isArray(docSnap.data()?.items) && docSnap.data().items.length > 0) {
+          this._round1Cache = docSnap.data().items;
+          try { localStorage.setItem(STORAGE_KEYS.ROUND1, JSON.stringify(this._round1Cache)); } catch (_) {}
+          this.notifyListeners({ type: 'ROUND1', data: this._round1Cache });
+        }
+      }, () => {});
+      const unsubR2 = onSnapshot(doc(this.firestore, 'question_banks', 'round2'), (docSnap) => {
+        if (docSnap.exists() && Array.isArray(docSnap.data()?.items) && docSnap.data().items.length > 0) {
+          this._round2Cache = docSnap.data().items;
+          try { localStorage.setItem(STORAGE_KEYS.ROUND2, JSON.stringify(this._round2Cache)); } catch (_) {}
+          this.notifyListeners({ type: 'ROUND2', data: this._round2Cache });
+        }
+      }, () => {});
+      this.unsubFirestoreBanks = () => { unsubR1(); unsubR2(); };
     } catch (e) {
       console.warn('Setup Firestore listener notice:', e);
     }
@@ -199,6 +219,8 @@ class StationStore {
           this.mergeAttemptsFromCloud(cloudAttempts);
         }
       }, (err) => {
+        this.firebaseStatus.realtimeDb = false;
+        this.firebaseStatus.realtimeError = err.message;
         console.warn('Realtime DB listener notice:', err.message);
       });
 
@@ -579,6 +601,7 @@ class StationStore {
 
     let firestoreOk = false;
     let realtimeOk = false;
+    let firestoreErr = null;
 
     if (this.firestore) {
       try {
@@ -586,7 +609,12 @@ class StationStore {
         await setDoc(doc(this.firestore, 'question_banks', 'round2'), { items: r2 });
         await setDoc(doc(this.firestore, 'station_config', 'main'), settings);
         firestoreOk = true;
+        this.firebaseStatus.firestore = true;
+        this.firebaseStatus.firestoreError = null;
       } catch (e) {
+        firestoreErr = e;
+        this.firebaseStatus.firestore = false;
+        this.firebaseStatus.firestoreError = e.code || e.message;
         console.warn('Firestore syncBanks error:', e);
       }
     }
@@ -597,9 +625,17 @@ class StationStore {
         await set(ref(this.realtimeDb, 'question_banks/round2'), { items: r2 });
         await set(ref(this.realtimeDb, 'station_config/main'), settings);
         realtimeOk = true;
+        this.firebaseStatus.realtimeDb = true;
       } catch (e) {
+        this.firebaseStatus.realtimeDb = false;
         console.warn('RealtimeDB syncBanks error:', e);
       }
+    }
+
+    if (!firestoreOk) {
+      throw new Error(
+        `Firestore bị từ chối quyền ghi (${firestoreErr?.code || 'permission-denied'}). Vui lòng mở Rules trong Firebase Console cho project "${this.getFirebaseConfig()?.projectId}"!`
+      );
     }
 
     return { firestoreOk, realtimeOk };

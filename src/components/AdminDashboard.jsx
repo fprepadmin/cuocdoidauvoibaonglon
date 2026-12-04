@@ -2,13 +2,45 @@
 import { 
   Sliders, BookOpen, Scale, Users, Database, Plus, Trash2, Edit3, 
   Save, RefreshCw, CheckCircle2, ArrowLeft, Clock, Award, X, Sparkles,
-  Download, Search, Filter, AlertTriangle, ShieldCheck, Upload, Image, Loader2
+  Download, Search, Filter, AlertTriangle, ShieldCheck, Upload, Image, Loader2,
+  Lock, Eye, EyeOff
 } from 'lucide-react';
 import { sound } from '../utils/audio';
 import { stationStore } from '../services/store';
 import { uploadToCloudinary } from '../utils/cloudinary';
 
+const ADMIN_PASSCODE = 'ADMIN@FSCCANTHO';
+
 export default function AdminDashboard({ onBackToGame }) {
+  // Admin Passcode Gate
+  const [isUnlocked, setIsUnlocked] = useState(
+    () => typeof window !== 'undefined' && sessionStorage.getItem('cod_admin_unlocked') === 'true'
+  );
+  const [passInput, setPassInput] = useState('');
+  const [passError, setPassError] = useState('');
+  const [showPass, setShowPass] = useState(false);
+
+  const handleUnlock = (e) => {
+    e.preventDefault();
+    if (passInput.trim() === ADMIN_PASSCODE) {
+      sound.playMatch();
+      sessionStorage.setItem('cod_admin_unlocked', 'true');
+      setIsUnlocked(true);
+      setPassError('');
+    } else {
+      sound.playError();
+      setPassError('Mã quản trị không chính xác! Vui lòng thử lại.');
+    }
+  };
+
+  const handleLockAdmin = () => {
+    sound.playClick();
+    sessionStorage.removeItem('cod_admin_unlocked');
+    setIsUnlocked(false);
+    setPassInput('');
+    setPassError('');
+  };
+
   // Navigation tabs: 'attempts' | 'rules' | 'round1' | 'round2' | 'cloud'
   const [activeTab, setActiveTab] = useState('attempts');
 
@@ -367,6 +399,73 @@ export default function AdminDashboard({ onBackToGame }) {
     showToast('Đã lưu cấu hình Cloudinary thành công!');
   };
 
+  if (!isUnlocked) {
+    return (
+      <div className="min-h-[calc(100dvh-56px)] p-4 flex items-center justify-center bg-station-light text-slate-900">
+        <div className="w-full max-w-sm bg-white border-[3px] border-amber-300 rounded-3xl p-6 shadow-xl">
+          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 mx-auto flex items-center justify-center shadow-md mb-3">
+            <Lock className="w-7 h-7 text-white" />
+          </div>
+
+          <div className="text-center mb-4">
+            <span className="text-[10px] font-heading font-black uppercase tracking-widest text-orange-700 bg-orange-100 px-2.5 py-0.5 rounded-full border border-orange-200">
+              Khu Vực Giáo Viên
+            </span>
+            <h2 className="font-heading text-xl font-black text-slate-900 mt-2">
+              NHẬP MÃ QUẢN TRỊ
+            </h2>
+            <p className="text-xs text-slate-500 mt-1">
+              Vui lòng nhập mã bảo mật để vào trang Quản trị
+            </p>
+          </div>
+
+          {passError && (
+            <div className="mb-3 p-2.5 rounded-xl bg-rose-50 border border-rose-300 text-rose-700 text-xs font-bold text-center animate-shake">
+              {passError}
+            </div>
+          )}
+
+          <form onSubmit={handleUnlock} className="space-y-3">
+            <div className="relative">
+              <input
+                type={showPass ? 'text' : 'password'}
+                value={passInput}
+                onChange={(e) => { setPassInput(e.target.value); setPassError(''); }}
+                placeholder="Nhập mã quản trị..."
+                className="w-full bg-slate-50 border-2 border-slate-200 rounded-xl pl-3.5 pr-10 py-2.5 text-slate-900 placeholder-slate-400 text-base sm:text-sm font-mono font-bold focus:outline-none focus:bg-white focus:border-amber-400"
+                autoFocus
+                autoComplete="off"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPass(!showPass)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                tabIndex={-1}
+              >
+                {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+
+            <button
+              type="submit"
+              className="w-full btn-3d-yellow py-3 rounded-xl text-slate-950 font-heading font-black text-xs uppercase tracking-wider cursor-pointer"
+            >
+              Mở Khóa Quản Trị
+            </button>
+
+            <button
+              type="button"
+              onClick={() => { sound.playClick(); onBackToGame(); }}
+              className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-heading font-bold text-xs cursor-pointer"
+            >
+              Quay lại trò chơi
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-[calc(100vh-60px)] p-3 sm:p-6 bg-station-light text-slate-900">
       {/* Toast Notification */}
@@ -462,6 +561,14 @@ export default function AdminDashboard({ onBackToGame }) {
           >
             <Database className="w-4 h-4" />
             Cloud & Firebase
+          </button>
+          <button
+            onClick={handleLockAdmin}
+            className="px-2.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-heading font-bold flex items-center gap-1 whitespace-nowrap cursor-pointer"
+            title="Khóa trang quản trị"
+          >
+            <Lock className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Khóa</span>
           </button>
         </div>
       </div>
@@ -1261,30 +1368,57 @@ export default function AdminDashboard({ onBackToGame }) {
                     Cấu Hình Firebase Realtime & Firestore
                   </h3>
                 </div>
-                <span className="text-[10px] bg-emerald-500/20 text-emerald-700 border border-emerald-500/40 px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider flex items-center gap-1">
-                  <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                  Đang Kết Nối
-                </span>
+                {(() => {
+                  const fbStatus = stationStore.getFirebaseStatus();
+                  const isOk = fbStatus.firestore;
+                  return (
+                    <span className={`text-[10px] px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider flex items-center gap-1 border ${
+                      isOk
+                        ? 'bg-emerald-100 text-emerald-700 border-emerald-300'
+                        : 'bg-rose-100 text-rose-700 border-rose-300'
+                    }`}>
+                      {isOk ? <CheckCircle2 className="w-3 h-3 text-emerald-600" /> : <AlertTriangle className="w-3 h-3 text-rose-600" />}
+                      {isOk ? 'Firestore Sẵn Sàng' : 'Cần Mở Rules'}
+                    </span>
+                  );
+                })()}
               </div>
               <p className="text-xs text-slate-600 mb-4">
                 Đồng bộ realtime 100% dữ liệu thật (lượt thi, ngân hàng đề) trực tiếp lên đám mây Firebase.
               </p>
 
-              {/* Status Badges */}
-              <div className="grid grid-cols-2 gap-2 mb-4 text-[11px]">
-                <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between">
-                  <span className="text-slate-400">Cloud Firestore:</span>
-                  <span className="text-emerald-600 font-bold flex items-center gap-1">
-                    <CheckCircle2 className="w-3 h-3" /> Hoạt động
-                  </span>
-                </div>
-                <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between">
-                  <span className="text-slate-400">Realtime Database:</span>
-                  <span className="text-emerald-600 font-bold flex items-center gap-1">
-                    <CheckCircle2 className="w-3 h-3" /> Hoạt động
-                  </span>
-                </div>
-              </div>
+              {/* Real Status Badges */}
+              {(() => {
+                const fbStatus = stationStore.getFirebaseStatus();
+                return (
+                  <div className="grid grid-cols-2 gap-2 mb-4 text-[11px]">
+                    <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between">
+                      <span className="text-slate-500 font-semibold">Cloud Firestore:</span>
+                      {fbStatus.firestore ? (
+                        <span className="text-emerald-600 font-bold flex items-center gap-1">
+                          <CheckCircle2 className="w-3 h-3" /> Hoạt động
+                        </span>
+                      ) : (
+                        <span className="text-rose-600 font-bold flex items-center gap-1" title={fbStatus.firestoreError || ''}>
+                          <AlertTriangle className="w-3 h-3" /> Bị chặn Rules
+                        </span>
+                      )}
+                    </div>
+                    <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between">
+                      <span className="text-slate-500 font-semibold">Realtime Database:</span>
+                      {fbStatus.realtimeDb ? (
+                        <span className="text-emerald-600 font-bold flex items-center gap-1">
+                          <CheckCircle2 className="w-3 h-3" /> Hoạt động
+                        </span>
+                      ) : (
+                        <span className="text-rose-600 font-bold flex items-center gap-1">
+                          <AlertTriangle className="w-3 h-3" /> Bị chặn Rules
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
 
               <form onSubmit={handleSaveFirebase} className="space-y-3 text-xs">
                 <div>
