@@ -8,14 +8,14 @@ import { sound } from '../utils/audio';
 import { stationStore } from '../services/store';
 
 export default function LiveLeaderboard({ onBackToGame }) {
-  const [leaderboard, setLeaderboard] = useState(stationStore.getLeaderboard());
-  const [allAttempts, setAllAttempts] = useState(stationStore.getAllAttempts());
-  const [stats, setStats] = useState(stationStore.getStats());
-  const [activeTab, setActiveTab] = useState('leaderboard');
-  const [displayLimit, setDisplayLimit] = useState(50);
+  const [leaderboard, setLeaderboard] = useState(() => stationStore.getLeaderboard().slice(0, 3));
+  const [allAttempts, setAllAttempts] = useState(() => stationStore.getAllAttempts());
+  const [stats, setStats] = useState(() => stationStore.getStats());
+  const [flashIds, setFlashIds] = useState(new Set());
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [autoRefresh, setAutoRefresh] = useState(true);
   const lastSoundTimeRef = useRef(0);
+  const prevTopIdsRef = useRef(leaderboard.map(i => i.id));
 
   useEffect(() => {
     const gameUrl = `${window.location.origin}${window.location.pathname}`;
@@ -28,31 +28,50 @@ export default function LiveLeaderboard({ onBackToGame }) {
       .catch(err => console.error(err));
   }, []);
 
+  // Instant zero-wait realtime sync (BroadcastChannel + Firebase + storage event)
   useEffect(() => {
-    const refreshData = () => {
-      setLeaderboard(stationStore.getLeaderboard());
+    const refreshData = (playAudio = false) => {
+      const nextTop3 = stationStore.getLeaderboard().slice(0, 3);
+      const prevIds = prevTopIdsRef.current;
+      const changed = nextTop3
+        .filter((item, idx) => prevIds[idx] !== item.id)
+        .map(item => item.id);
+
+      if (changed.length > 0) {
+        setFlashIds(new Set(changed));
+        setTimeout(() => setFlashIds(new Set()), 1200);
+      }
+      prevTopIdsRef.current = nextTop3.map(i => i.id);
+
+      setLeaderboard(nextTop3);
       setAllAttempts(stationStore.getAllAttempts());
       setStats(stationStore.getStats());
-    };
 
-    const unsubscribe = stationStore.subscribe((payload) => {
-      if (payload.type === 'ATTEMPTS') {
-        refreshData();
+      if (playAudio) {
         const now = Date.now();
-        if (now - lastSoundTimeRef.current > 2000) {
+        if (now - lastSoundTimeRef.current > 1500) {
           lastSoundTimeRef.current = now;
           sound.playMatch();
         }
       }
+    };
+
+    const unsubscribe = stationStore.subscribe((payload) => {
+      if (payload.type === 'ATTEMPTS' && autoRefresh) {
+        refreshData(true);
+      }
     });
 
-    const interval = setInterval(() => {
-      if (autoRefresh) refreshData();
-    }, 2500);
+    const handleStorage = (e) => {
+      if (e.key === 'cod_station_attempts_v1' && autoRefresh) {
+        refreshData(true);
+      }
+    };
+    window.addEventListener('storage', handleStorage);
 
     return () => {
       unsubscribe();
-      clearInterval(interval);
+      window.removeEventListener('storage', handleStorage);
     };
   }, [autoRefresh]);
 
@@ -264,176 +283,103 @@ export default function LiveLeaderboard({ onBackToGame }) {
           </div>
 
           <div className="bg-white border-2 border-amber-200 rounded-3xl p-4 sm:p-5 shadow-md flex-1 flex flex-col">
-          <div className="flex items-center justify-between border-b-2 border-slate-100 pb-3 mb-4">
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => { sound.playClick(); setActiveTab('leaderboard'); }}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-heading font-black uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer ${
-                  activeTab === 'leaderboard'
-                    ? 'bg-amber-400 text-slate-950 shadow-xs'
-                    : 'text-slate-600 hover:bg-amber-50'
-                }`}
-              >
-                <Trophy className="w-4 h-4" />
-                Top Nhanh Nhất ({leaderboard.length})
-              </button>
+            <div className="flex items-center justify-between border-b-2 border-slate-100 pb-3 mb-4">
+              <div className="flex items-center gap-2">
+                <div className="px-4 py-2 rounded-xl text-xs sm:text-sm font-heading font-black uppercase tracking-wider flex items-center gap-1.5 bg-amber-400 text-slate-950 shadow-xs">
+                  <Trophy className="w-4 h-4" />
+                  Top 3 Nhanh Nhất
+                </div>
+              </div>
 
-              <button
-                onClick={() => { sound.playClick(); setActiveTab('all_attempts'); }}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-heading font-black uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer ${
-                  activeTab === 'all_attempts'
-                    ? 'bg-sky-500 text-white shadow-xs'
-                    : 'text-slate-600 hover:bg-sky-50'
-                }`}
-              >
-                <Clock className="w-4 h-4" />
-                Tất Cả Lượt Làm ({allAttempts.length})
-              </button>
+              <span className="inline-flex items-center gap-1.5 text-[11px] text-emerald-700 font-bold bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
+                Cập nhật tức thì
+              </span>
             </div>
 
-            <span className="text-[11px] text-slate-400 hidden sm:inline font-medium">
-              Tự động cập nhật mỗi 2.5s
-            </span>
-          </div>
-
-          {/* TAB 1: TOP FASTEST */}
-          {activeTab === 'leaderboard' && (
-            <div className="flex-1 overflow-y-auto max-h-[580px] pr-1 space-y-2.5">
+            {/* STRICTLY TOP 3 PODIUM WITH ANIMATIONS */}
+            <div className="flex-1 flex flex-col justify-center space-y-3">
               {leaderboard.length === 0 ? (
-                <div className="p-12 text-center text-slate-400">
-                  <Trophy className="w-12 h-12 text-slate-300 mx-auto mb-2" />
-                  <p className="text-sm font-heading font-bold text-slate-600">Chưa có thí sinh nào Pass Trạm.</p>
+                <div className="p-10 text-center text-slate-400">
+                  <Trophy className="w-12 h-12 text-amber-300 mx-auto mb-2 animate-float" />
+                  <p className="text-sm font-heading font-bold text-slate-600">Chưa có nhóm nào Pass Trạm.</p>
                   <p className="text-xs text-slate-400 mt-1">
-                    Hãy mời học sinh quét mã QR bên cạnh để bắt đầu thử thách!
+                    Quét mã QR bên cạnh để trở thành Top 1 đầu tiên!
                   </p>
                 </div>
               ) : (
-                <>
-                  {leaderboard.slice(0, displayLimit).map((item, index) => {
-                    let rankBadge = null;
-                    let cardStyle = 'border-slate-200 bg-slate-50/70';
+                leaderboard.slice(0, 3).map((item, index) => {
+                  let rankBadge = null;
+                  let cardStyle = 'border-slate-200 bg-slate-50';
+                  const isFlashing = flashIds.has(item.id);
 
-                    if (index === 0) {
-                      rankBadge = <div className="w-9 h-9 rounded-full bg-amber-400 text-slate-950 font-heading font-black flex items-center justify-center text-sm border-2 border-amber-500 shadow-xs">🥇 1</div>;
-                      cardStyle = 'border-amber-400 bg-amber-50';
-                    } else if (index === 1) {
-                      rankBadge = <div className="w-9 h-9 rounded-full bg-slate-200 text-slate-900 font-heading font-black flex items-center justify-center text-sm border-2 border-slate-300">🥈 2</div>;
-                      cardStyle = 'border-slate-300 bg-slate-50';
-                    } else if (index === 2) {
-                      rankBadge = <div className="w-9 h-9 rounded-full bg-orange-200 text-orange-950 font-heading font-black flex items-center justify-center text-sm border-2 border-orange-300">🥉 3</div>;
-                      cardStyle = 'border-orange-300 bg-orange-50/60';
-                    } else {
-                      rankBadge = <div className="w-8 h-8 rounded-xl bg-white border border-slate-200 text-slate-600 font-heading font-bold flex items-center justify-center text-xs">#{index + 1}</div>;
-                    }
-
-                    return (
-                      <div key={item.id || index} className={`p-3 rounded-2xl border-2 flex items-center justify-between gap-3 ${cardStyle}`}>
-                        <div className="flex items-center gap-3 min-w-0">
-                          {rankBadge}
-                          <div className="min-w-0">
-                            <div className="font-heading font-black text-slate-900 text-sm truncate">{item.studentName}</div>
-                            {item.school && (
-                              <div className="text-xs text-slate-500 flex items-center gap-1 truncate">
-                                <School className="w-3 h-3 shrink-0" />
-                                <span className="truncate">{item.school}</span>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-4 shrink-0 text-right">
-                          <div className="hidden sm:block text-[11px] text-slate-500 font-mono">
-                            <div>V1: <strong className="text-orange-600">{item.round1Time}s</strong></div>
-                            <div>V2: <strong className="text-sky-600">{item.round2Time}s</strong></div>
-                          </div>
-                          <div>
-                            <div className="text-base sm:text-xl font-heading font-black text-emerald-700 font-mono">
-                              {item.totalTime}s
-                            </div>
-                            <div className="text-[11px] text-amber-700 font-bold">
-                              {item.totalScore} đ
-                            </div>
-                          </div>
-                        </div>
+                  if (index === 0) {
+                    rankBadge = (
+                      <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-300 via-yellow-400 to-orange-400 text-slate-950 font-heading font-black flex items-center justify-center text-lg border-2 border-amber-500 shadow-md animate-crown shrink-0">
+                        🥇
                       </div>
                     );
-                  })}
-                  {leaderboard.length > displayLimit && (
-                    <button
-                      onClick={() => { sound.playClick(); setDisplayLimit(prev => prev + 50); }}
-                      className="w-full py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-800 text-xs font-heading font-bold transition-all cursor-pointer"
-                    >
-                      Xem thêm ({leaderboard.length - displayLimit} thí sinh nữa)
-                    </button>
-                  )}
-                </>
-              )}
-            </div>
-          )}
+                    cardStyle = 'border-amber-400 bg-gradient-to-r from-amber-50 via-yellow-50/70 to-white shadow-md';
+                  } else if (index === 1) {
+                    rankBadge = (
+                      <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-slate-100 to-slate-300 text-slate-900 font-heading font-black flex items-center justify-center text-base border-2 border-slate-300 shadow-xs shrink-0">
+                        🥈
+                      </div>
+                    );
+                    cardStyle = 'border-slate-300 bg-gradient-to-r from-slate-50 to-white shadow-xs';
+                  } else {
+                    rankBadge = (
+                      <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-orange-100 to-amber-200 text-orange-950 font-heading font-black flex items-center justify-center text-base border-2 border-orange-300 shadow-xs shrink-0">
+                        🥉
+                      </div>
+                    );
+                    cardStyle = 'border-orange-300 bg-gradient-to-r from-orange-50/80 to-white shadow-xs';
+                  }
 
-          {/* TAB 2: ALL ATTEMPTS */}
-          {activeTab === 'all_attempts' && (
-            <div className="flex-1 overflow-y-auto max-h-[580px] pr-1 space-y-2">
-              {allAttempts.length === 0 ? (
-                <div className="p-12 text-center text-slate-400">
-                  <Clock className="w-12 h-12 text-slate-300 mx-auto mb-2" />
-                  <p className="text-sm font-heading font-bold text-slate-600">Chưa có lượt thi nào được ghi nhận.</p>
-                </div>
-              ) : (
-                <>
-                  {allAttempts.slice(0, displayLimit).map((att, idx) => (
+                  return (
                     <div
-                      key={att.id || idx}
-                      className="p-3 rounded-2xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-3 text-xs"
+                      key={item.id || index}
+                      style={{ animationDelay: `${index * 90}ms` }}
+                      className={`p-3.5 sm:p-4 rounded-2xl border-2 flex items-center justify-between gap-3 transition-all animate-podium-pop ${cardStyle} ${isFlashing ? 'animate-rank-flash' : ''}`}
                     >
-                      <div className="flex items-center gap-3">
-                        <div className="text-slate-400 font-mono font-bold text-xs w-6 text-center">
-                          #{allAttempts.length - idx}
-                        </div>
-                        <div>
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        {rankBadge}
+                        <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <span className="font-heading font-extrabold text-slate-900 text-sm">
-                              {att.studentName}
+                            <span className={`text-[10px] font-heading font-black uppercase px-2 py-0.5 rounded-full ${
+                              index === 0 ? 'bg-amber-400 text-slate-950' : index === 1 ? 'bg-slate-200 text-slate-800' : 'bg-orange-200 text-orange-900'
+                            }`}>
+                              Hạng {index + 1}
                             </span>
-                            {att.isPassed ? (
-                              <span className="text-[9px] bg-emerald-100 text-emerald-800 border border-emerald-300 px-2 py-0.5 rounded-full font-heading font-black flex items-center gap-1">
-                                <CheckCircle2 className="w-3 h-3 text-emerald-600" /> ĐÃ PASS
-                              </span>
-                            ) : (
-                              <span className="text-[9px] bg-rose-100 text-rose-700 border border-rose-300 px-2 py-0.5 rounded-full font-heading font-black flex items-center gap-1">
-                                <XCircle className="w-3 h-3 text-rose-600" /> CHƯA ĐẠT
-                              </span>
-                            )}
                           </div>
-                          {att.school && <div className="text-[11px] text-slate-500 font-medium">{att.school}</div>}
+                          <div className="font-heading font-black text-slate-900 text-base sm:text-lg truncate mt-0.5">
+                            {item.studentName}
+                          </div>
                         </div>
                       </div>
 
-                      <div className="text-right">
-                        <div className="font-heading font-black text-sm text-emerald-700 font-mono">
-                          {att.totalTime}s • <span className="text-amber-700 font-sans">{att.totalScore} đ</span>
+                      <div className="flex items-center gap-4 shrink-0 text-right">
+                        <div className="hidden sm:block text-xs text-slate-500 font-mono">
+                          <div>V1: <strong className="text-orange-600">{item.round1Time}s</strong></div>
+                          <div>V2: <strong className="text-sky-600">{item.round2Time}s</strong></div>
                         </div>
-                        <div className="text-[10px] text-slate-400">
-                          {att.completedAt ? new Date(att.completedAt).toLocaleTimeString('vi-VN') : ''}
+                        <div>
+                          <div className="text-xl sm:text-2xl font-heading font-black text-emerald-700 font-mono leading-none">
+                            {item.totalTime}s
+                          </div>
+                          <div className="text-xs text-amber-700 font-bold mt-1">
+                            {item.totalScore} đ
+                          </div>
                         </div>
                       </div>
                     </div>
-                  ))}
-                  {allAttempts.length > displayLimit && (
-                    <button
-                      onClick={() => { sound.playClick(); setDisplayLimit(prev => prev + 50); }}
-                      className="w-full py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-300 text-sky-800 text-xs font-heading font-bold transition-all cursor-pointer"
-                    >
-                      Xem thêm ({allAttempts.length - displayLimit} lượt nữa)
-                    </button>
-                  )}
-                </>
+                  );
+                })
               )}
             </div>
-          )}
+          </div>
           </div>
         </div>
       </div>
-    </div>
   );
 }
