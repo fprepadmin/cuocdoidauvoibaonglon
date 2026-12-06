@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import QRCode from 'qrcode';
 import {
   Trophy, QrCode, RefreshCw, Download, Users, Flame,
-  School, Clock, CheckCircle2, XCircle, Gamepad2
+  School, Clock, CheckCircle2, XCircle, Gamepad2, BookOpen, Trash2
 } from 'lucide-react';
 import { sound } from '../utils/audio';
 import { stationStore } from '../services/store';
@@ -55,6 +55,16 @@ export default function LiveLeaderboard({ onBackToGame }) {
       clearInterval(interval);
     };
   }, [autoRefresh]);
+
+  const handleDeleteAttempt = async (item) => {
+    if (window.confirm(`Xóa lượt thi của "${item.studentName}" khỏi BXH?`)) {
+      sound.playClick();
+      await stationStore.deleteAttempt(item.id);
+      setLeaderboard(stationStore.getLeaderboard());
+      setAllAttempts(stationStore.getAllAttempts());
+      setStats(stationStore.getStats());
+    }
+  };
 
   const handleExportCSV = () => {
     sound.playClick();
@@ -215,7 +225,7 @@ export default function LiveLeaderboard({ onBackToGame }) {
               Học Sinh Quét Mã Vào Thi Ngay
             </h3>
             <p className="text-xs text-slate-600 leading-relaxed mb-4">
-              Không cần mã phòng • Không giới hạn thời gian • Đua hoàn thành 2 vòng nhanh nhất!
+              Không cần mã phòng • Tối đa <strong>180 giây</strong> cho 2 vòng • Đua hoàn thành nhanh nhất!
             </p>
 
             <button
@@ -225,6 +235,50 @@ export default function LiveLeaderboard({ onBackToGame }) {
               <Gamepad2 className="w-4 h-4" />
               MỞ GIAO DIỆN CHƠI TRÊN MÁY NÀY
             </button>
+          </div>
+
+          {/* How to Play Guide Card for Projector */}
+          <div className="bg-white border-2 border-sky-200 rounded-3xl p-4 sm:p-5 shadow-md">
+            <div className="flex items-center gap-2 mb-3">
+              <div className="w-8 h-8 rounded-xl bg-sky-100 border border-sky-200 flex items-center justify-center shrink-0">
+                <BookOpen className="w-4 h-4 text-sky-700" />
+              </div>
+              <h3 className="font-heading font-black text-sm uppercase tracking-wide text-slate-900">
+                Hướng Dẫn Chơi Trạm
+              </h3>
+            </div>
+
+            <div className="space-y-2.5 text-xs text-slate-700">
+              <div className="flex items-start gap-2.5 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                <span className="w-5 h-5 rounded-full bg-amber-400 text-slate-950 font-heading font-black text-[11px] flex items-center justify-center shrink-0 mt-0.5">
+                  1
+                </span>
+                <div>
+                  <strong className="text-slate-900 block">Quét mã &amp; Nhập tên</strong>
+                  <span>Quét QR bằng camera điện thoại, điền Họ tên &amp; Trường để vào thi ngay.</span>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-2.5 bg-orange-50/70 p-2.5 rounded-xl border border-orange-200">
+                <span className="w-5 h-5 rounded-full bg-orange-500 text-white font-heading font-black text-[11px] flex items-center justify-center shrink-0 mt-0.5">
+                  2
+                </span>
+                <div>
+                  <strong className="text-orange-800 block">Vòng 1: Ghép 4 Bộ Thẻ Sử</strong>
+                  <span>Chọn đủ 4 thẻ khớp nhau (<em>Sự kiện – Nhân vật – Thời gian – Địa điểm</em>). Hoàn thành xong được xem lý thuyết Vòng 2.</span>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-2.5 bg-sky-50/70 p-2.5 rounded-xl border border-sky-200">
+                <span className="w-5 h-5 rounded-full bg-sky-500 text-white font-heading font-black text-[11px] flex items-center justify-center shrink-0 mt-0.5">
+                  3
+                </span>
+                <div>
+                  <strong className="text-sky-800 block">Vòng 2: Lật Thẻ Pháp Luật</strong>
+                  <span>Lật mở ghép đúng <strong>4 cặp</strong> Điều luật &amp; Nội dung trong quỹ thời gian chung <strong>180 giây</strong> để Pass Trạm!</span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -318,6 +372,13 @@ export default function LiveLeaderboard({ onBackToGame }) {
                               {item.totalScore} đ
                             </div>
                           </div>
+                          <button
+                            onClick={() => handleDeleteAttempt(item)}
+                            className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-500 hover:text-rose-700 border border-rose-200 transition-all cursor-pointer"
+                            title="Xóa lượt thi khỏi BXH"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
                         </div>
                       </div>
                     );
@@ -373,13 +434,22 @@ export default function LiveLeaderboard({ onBackToGame }) {
                         </div>
                       </div>
 
-                      <div className="text-right">
-                        <div className="font-heading font-black text-sm text-emerald-700 font-mono">
-                          {att.totalTime}s • <span className="text-amber-700 font-sans">{att.totalScore} đ</span>
+                      <div className="flex items-center gap-3">
+                        <div className="text-right">
+                          <div className="font-heading font-black text-sm text-emerald-700 font-mono">
+                            {att.totalTime}s • <span className="text-amber-700 font-sans">{att.totalScore} đ</span>
+                          </div>
+                          <div className="text-[10px] text-slate-400">
+                            {att.completedAt ? new Date(att.completedAt).toLocaleTimeString('vi-VN') : ''}
+                          </div>
                         </div>
-                        <div className="text-[10px] text-slate-400">
-                          {att.completedAt ? new Date(att.completedAt).toLocaleTimeString('vi-VN') : ''}
-                        </div>
+                        <button
+                          onClick={() => handleDeleteAttempt(att)}
+                          className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-500 hover:text-rose-700 border border-rose-200 transition-all cursor-pointer"
+                          title="Xóa lượt thi khỏi BXH"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
                       </div>
                     </div>
                   ))}

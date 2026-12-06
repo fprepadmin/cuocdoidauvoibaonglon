@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   CheckCircle2, AlertCircle, Timer, Award, Flag, User, Calendar,
-  ArrowRight, Layers, Landmark, RotateCcw
+  ArrowRight, Layers, Landmark, RotateCcw, BookOpen, ChevronDown, ChevronUp
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { sound } from '../utils/audio';
@@ -32,6 +32,8 @@ export default function Round1Game({ teamInfo, onRoundComplete }) {
   const [elapsedTime, setElapsedTime] = useState(0);
   const [timeLeft, setTimeLeft] = useState(totalTimeLimit);
   const [isCompleted, setIsCompleted] = useState(false);
+  const [showTheory, setShowTheory] = useState(true);
+  const round2TheoryCards = stationStore.getRound2Cards();
 
   // Active Category Tab: 'event' | 'character' | 'time' | 'location'
   const [activeTab, setActiveTab] = useState('event');
@@ -580,39 +582,76 @@ export default function Round1Game({ teamInfo, onRoundComplete }) {
         </div>
       )}
 
-      {/* Bright Completion Modal */}
+      {/* Bright Completion Modal with Round 2 Law Theory Review */}
       {isCompleted && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-white border-4 border-amber-400 rounded-3xl p-5 sm:p-6 text-center shadow-2xl">
-            <div className="w-16 h-16 rounded-full bg-gradient-to-tr from-amber-400 to-orange-500 mx-auto flex items-center justify-center shadow-lg mb-3">
-              <Award className="w-8 h-8 text-white" />
-            </div>
-
-            <span className="text-[11px] font-heading font-black text-amber-700 uppercase tracking-widest bg-amber-100 px-3 py-1 rounded-full border border-amber-300">
-              Hoàn Thành Vòng 1
-            </span>
-
-            <h2 className="font-heading text-xl sm:text-2xl font-black text-slate-900 mt-2 mb-1">
-              {solvedSets.length >= selectedQuestions.length ? 'XUẤT SẮC! GHÉP SỬ CHUẨN' : 'HẾT GIỜ VÒNG 1'}
-            </h2>
-            <p className="text-xs text-slate-600 mb-4 font-medium">
-              Thí sinh <span className="text-orange-600 font-bold">{teamInfo?.studentName || teamInfo?.teamName}</span> đã ghép được {solvedSets.length}/{selectedQuestions.length} bộ thẻ!
-            </p>
-
-            <div className="grid grid-cols-2 gap-2.5 mb-5 bg-amber-50 p-3 rounded-2xl border-2 border-amber-200">
-              <div>
-                <div className="text-[10px] text-slate-500 uppercase font-heading font-bold">Điểm số</div>
-                <div className="text-xl font-heading font-black text-amber-600">{score} đ</div>
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+          <div className="w-full max-w-lg bg-white border-4 border-amber-400 rounded-3xl p-4 sm:p-6 text-center shadow-2xl max-h-[92dvh] flex flex-col">
+            <div className="overflow-y-auto pr-1 flex-1">
+              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-gradient-to-tr from-amber-400 to-orange-500 mx-auto flex items-center justify-center shadow-md mb-2">
+                <Award className="w-6 h-6 sm:w-7 sm:h-7 text-white" />
               </div>
-              <div>
-                <div className="text-[10px] text-slate-500 uppercase font-heading font-bold">Thời gian</div>
-                <div className="text-xl font-heading font-black text-sky-700 font-mono">{elapsedTime}s</div>
+
+              <span className="text-[10px] sm:text-[11px] font-heading font-black text-amber-700 uppercase tracking-widest bg-amber-100 px-3 py-1 rounded-full border border-amber-300">
+                Hoàn Thành Vòng 1
+              </span>
+
+              <h2 className="font-heading text-lg sm:text-xl font-black text-slate-900 mt-2 mb-0.5">
+                {solvedSets.length >= selectedQuestions.length && timeLeft > 0 ? 'XUẤT SẮC! GHÉP SỬ CHUẨN' : 'HẾT GIỜ 180s'}
+              </h2>
+              <p className="text-xs text-slate-600 mb-3 font-medium">
+                Thí sinh <span className="text-orange-600 font-bold">{teamInfo?.studentName || teamInfo?.teamName}</span> đã ghép được {solvedSets.length}/{selectedQuestions.length} bộ thẻ!
+              </p>
+
+              <div className="grid grid-cols-2 gap-2 mb-3 bg-amber-50 p-2.5 rounded-2xl border-2 border-amber-200">
+                <div>
+                  <div className="text-[10px] text-slate-500 uppercase font-heading font-bold">Điểm số</div>
+                  <div className="text-lg font-heading font-black text-amber-600">{score} đ</div>
+                </div>
+                <div>
+                  <div className="text-[10px] text-slate-500 uppercase font-heading font-bold">Thời gian còn lại</div>
+                  <div className="text-lg font-heading font-black text-sky-700 font-mono">{timeLeft}s</div>
+                </div>
               </div>
+
+              {/* Law Theory Review Section before Round 2 */}
+              {solvedSets.length >= selectedQuestions.length && timeLeft > 0 && (
+                <div className="text-left mb-3 bg-sky-50/80 border-2 border-sky-200 rounded-2xl p-3">
+                  <button
+                    type="button"
+                    onClick={() => { sound.playClick(); setShowTheory(!showTheory); }}
+                    className="w-full flex items-center justify-between text-xs font-heading font-black text-sky-900 uppercase tracking-wide cursor-pointer"
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <BookOpen className="w-4 h-4 text-sky-600 shrink-0" />
+                      Ôn Nhanh Lý Thuyết Vòng 2 ({round2TheoryCards.length} Điều Luật)
+                    </span>
+                    {showTheory ? <ChevronUp className="w-4 h-4 text-sky-700" /> : <ChevronDown className="w-4 h-4 text-sky-700" />}
+                  </button>
+
+                  {showTheory && (
+                    <div className="mt-2.5 space-y-1.5 max-h-[210px] overflow-y-auto pr-1">
+                      {round2TheoryCards.map((law, idx) => (
+                        <div
+                          key={law.id || idx}
+                          className="bg-white border border-sky-200 rounded-xl p-2 text-xs shadow-2xs"
+                        >
+                          <div className="font-heading font-extrabold text-amber-700">
+                            {idx + 1}. {law.lawArticle}
+                          </div>
+                          <div className="text-slate-800 font-medium leading-snug mt-0.5">
+                            {law.content}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             <button
               onClick={handleProceedToRound2}
-              className="w-full btn-3d-cyan py-3.5 rounded-2xl text-slate-950 text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg cursor-pointer"
+              className="w-full btn-3d-cyan py-3 sm:py-3.5 rounded-2xl text-slate-950 text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg cursor-pointer shrink-0 mt-1"
             >
               {solvedSets.length >= selectedQuestions.length && timeLeft > 0 ? 'TIẾN VÀO VÒNG 2: LẬT THẺ PHÁP LUẬT' : 'HẾT 180s • XEM KẾT QUẢ'}
               <ArrowRight className="w-4 h-4" />

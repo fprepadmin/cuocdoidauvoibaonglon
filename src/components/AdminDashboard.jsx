@@ -97,6 +97,16 @@ export default function AdminDashboard({ onBackToGame }) {
     return matchSearch && matchStatus;
   });
 
+  const handleDeleteAttempt = async (item) => {
+    if (window.confirm(`Xóa lượt thi của "${item.studentName}" khỏi BXH và Cloud?`)) {
+      sound.playClick();
+      await stationStore.deleteAttempt(item.id);
+      setAttempts(stationStore.getAllAttempts());
+      setStats(stationStore.getStats());
+      showToast(`Đã xóa lượt thi của ${item.studentName}!`);
+    }
+  };
+
   const handleClearAttempts = async () => {
     if (window.confirm('CẢNH BÁO: Bạn có chắc chắn muốn xóa TOÀN BỘ dữ liệu lượt thi của học sinh trên cả Cloud và máy để bắt đầu ca mới?')) {
       sound.playClick();
@@ -667,12 +677,13 @@ export default function AdminDashboard({ onBackToGame }) {
                     <th className="py-2.5 px-3 text-center">Tổng Thời Gian</th>
                     <th className="py-2.5 px-3 text-center">Trạng Thái</th>
                     <th className="py-2.5 px-3 text-right">Giờ Nộp</th>
+                    <th className="py-2.5 px-3 text-center">Xóa</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">
                   {filteredAttempts.length === 0 ? (
                     <tr>
-                      <td colSpan={9} className="py-8 text-center text-slate-400 italic">
+                      <td colSpan={10} className="py-8 text-center text-slate-400 italic">
                         Không tìm thấy lượt thi nào phù hợp.
                       </td>
                     </tr>
@@ -712,6 +723,15 @@ export default function AdminDashboard({ onBackToGame }) {
                         </td>
                         <td className="py-3 px-3 text-right text-slate-400 font-mono text-[11px]">
                           {item.completedAt ? new Date(item.completedAt).toLocaleTimeString('vi-VN') : ''}
+                        </td>
+                        <td className="py-3 px-3 text-center">
+                          <button
+                            onClick={() => handleDeleteAttempt(item)}
+                            className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 transition-all cursor-pointer"
+                            title="Xóa lượt thi này"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
                         </td>
                       </tr>
                     ))

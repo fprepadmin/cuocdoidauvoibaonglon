@@ -561,6 +561,33 @@ class StationStore {
     };
   }
 
+  // Delete a single attempt from local cache, Realtime DB, and Cloud Firestore
+  async deleteAttempt(attemptId) {
+    if (!attemptId) return;
+    const updated = this.getAllAttempts().filter(item => item.id !== attemptId);
+    this._attemptsCache = updated;
+    this.safeSaveAttemptsToStorage(updated);
+    this.broadcastUpdate('ATTEMPTS', updated);
+
+    if (this.realtimeDb) {
+      try {
+        await set(ref(this.realtimeDb, 'station_attempts/' + attemptId), null);
+      } catch (e) {
+        console.warn('Delete RealtimeDB attempt error:', e);
+      }
+    }
+
+    if (this.firestore) {
+      try {
+        await deleteDoc(doc(this.firestore, 'station_attempts', attemptId));
+      } catch (e) {
+        console.warn('Delete Firestore attempt error:', e);
+      }
+    }
+
+    return updated;
+  }
+
   // Clear all attempts on both local machine and Cloud (Firestore + Realtime DB)
   async clearAllAttempts() {
     this._attemptsCache = [];
