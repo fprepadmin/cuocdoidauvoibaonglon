@@ -482,8 +482,8 @@ class StationStore {
 
     const entry = {
       id: 'att_' + Date.now() + '_' + uniqueSuffix,
-      studentName: result.studentName || result.teamName || 'Thí Sinh FPT',
-      school: result.school || 'THCS Cần Thơ',
+      studentName: result.studentName || result.teamName || 'Nhóm FPT',
+      school: result.school || '',
       round1Score: result.round1Score || 0,
       round1Time: result.round1Time || 0,
       round2Score: result.round2Score || 0,

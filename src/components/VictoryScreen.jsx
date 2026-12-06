@@ -93,17 +93,14 @@ export default function VictoryScreen({ teamInfo, finalResult, onPlayAgain }) {
             </span>
           </div>
 
-          {/* Student Details */}
+          {/* Team Details */}
           <div className="text-center mb-4">
             <span className="text-[11px] text-slate-400 uppercase font-heading font-extrabold tracking-wider">
-              {isPassed ? 'Tuyên dương Thí sinh' : 'Thí sinh tham gia'}
+              {isPassed ? 'Tuyên dương Nhóm' : 'Nhóm tham gia'}
             </span>
             <h2 className="font-heading text-xl sm:text-2xl font-black text-slate-900 mt-0.5">
-              {finalResult?.studentName || teamInfo?.studentName || 'Học sinh FPT'}
+              {finalResult?.studentName || teamInfo?.teamName || teamInfo?.studentName || 'Nhóm FPT'}
             </h2>
-            <p className="text-xs font-semibold text-slate-500 mt-0.5">
-              {finalResult?.school || teamInfo?.school}
-            </p>
           </div>
 
           {/* Detailed Speed & Score Breakdown */}
@@ -205,7 +202,6 @@ export default function VictoryScreen({ teamInfo, finalResult, onPlayAgain }) {
                       </span>
                       <div>
                         <div className="font-heading font-bold text-slate-900 text-xs">{item.studentName}</div>
-                        <div className="text-[10px] text-slate-500">{item.school}</div>
                       </div>
                     </div>
                     <div className="text-right">

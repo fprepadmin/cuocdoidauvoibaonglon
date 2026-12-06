@@ -1,32 +1,26 @@
 import React, { useState } from 'react';
-import { Play, Sparkles, User, School, ArrowRight, ShieldCheck, Zap } from 'lucide-react';
+import { Play, Sparkles, Users, ArrowRight, ShieldCheck, Zap } from 'lucide-react';
 import { sound } from '../utils/audio';
 import { stationStore } from '../services/store';
 
 export default function WelcomeScreen({ onStartGame, onOpenStaffView }) {
   const settings = stationStore.getSettings();
-  const [studentName, setStudentName] = useState('');
-  const [school, setSchool] = useState('');
+  const [teamName, setTeamName] = useState('');
   const [error, setError] = useState('');
 
   const handleStart = (e) => {
     e.preventDefault();
-    if (!studentName.trim()) {
+    if (!teamName.trim()) {
       sound.playError();
-      setError('Nhập Họ và Tên của bạn nhé!');
-      return;
-    }
-    if (!school.trim()) {
-      sound.playError();
-      setError('Nhập Trường học của bạn nhé!');
+      setError('Nhập Tên nhóm của bạn nhé!');
       return;
     }
 
     sound.playClick();
     onStartGame({
-      studentName: studentName.trim(),
-      teamName: studentName.trim(),
-      school: school.trim()
+      studentName: teamName.trim(),
+      teamName: teamName.trim(),
+      school: ''
     });
   };
 
@@ -100,31 +94,16 @@ export default function WelcomeScreen({ onStartGame, onOpenStaffView }) {
             </div>
           )}
 
-          {/* Input 1: Họ tên */}
-          <div className="mb-2.5">
-            <div className="relative">
-              <User className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-orange-500" />
-              <input
-                type="text"
-                value={studentName}
-                onChange={(e) => { setStudentName(e.target.value); setError(''); }}
-                placeholder="Họ và tên của bạn..."
-                className="w-full bg-slate-50 border-2 border-slate-200 rounded-xl pl-10 pr-3.5 py-2.5 text-slate-900 placeholder-slate-400 text-base sm:text-sm focus:outline-none focus:bg-white focus:border-orange-400 font-semibold transition-all"
-                autoComplete="off"
-              />
-            </div>
-          </div>
-
-          {/* Input 2: Trường */}
+          {/* Input: Tên nhóm */}
           <div className="mb-3.5">
             <div className="relative">
-              <School className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-sky-500" />
+              <Users className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-orange-500" />
               <input
                 type="text"
-                value={school}
-                onChange={(e) => { setSchool(e.target.value); setError(''); }}
-                placeholder="Trường THCS / THPT của bạn..."
-                className="w-full bg-slate-50 border-2 border-slate-200 rounded-xl pl-10 pr-3.5 py-2.5 text-slate-900 placeholder-slate-400 text-base sm:text-sm focus:outline-none focus:bg-white focus:border-sky-400 font-semibold transition-all"
+                value={teamName}
+                onChange={(e) => { setTeamName(e.target.value); setError(''); }}
+                placeholder="Nhập tên nhóm của bạn..."
+                className="w-full bg-slate-50 border-2 border-slate-200 rounded-xl pl-10 pr-3.5 py-3 text-slate-900 placeholder-slate-400 text-base sm:text-sm focus:outline-none focus:bg-white focus:border-orange-400 font-semibold transition-all"
                 autoComplete="off"
               />
             </div>

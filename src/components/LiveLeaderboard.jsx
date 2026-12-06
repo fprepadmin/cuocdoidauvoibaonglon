@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import QRCode from 'qrcode';
 import {
   Trophy, QrCode, RefreshCw, Download, Users, Flame,
-  School, Clock, CheckCircle2, XCircle, Gamepad2, BookOpen, Trash2
+  School, Clock, CheckCircle2, XCircle, Gamepad2, BookOpen
 } from 'lucide-react';
 import { sound } from '../utils/audio';
 import { stationStore } from '../services/store';
@@ -56,16 +56,6 @@ export default function LiveLeaderboard({ onBackToGame }) {
     };
   }, [autoRefresh]);
 
-  const handleDeleteAttempt = async (item) => {
-    if (window.confirm(`Xóa lượt thi của "${item.studentName}" khỏi BXH?`)) {
-      sound.playClick();
-      await stationStore.deleteAttempt(item.id);
-      setLeaderboard(stationStore.getLeaderboard());
-      setAllAttempts(stationStore.getAllAttempts());
-      setStats(stationStore.getStats());
-    }
-  };
-
   const handleExportCSV = () => {
     sound.playClick();
     if (allAttempts.length === 0) {
@@ -103,9 +93,9 @@ export default function LiveLeaderboard({ onBackToGame }) {
   };
 
   return (
-    <div className="min-h-[calc(100dvh-56px)] p-3 sm:p-6 bg-station-light text-slate-900">
+    <div className="min-h-[calc(100dvh-56px)] p-3 sm:p-4 bg-station-light text-slate-900">
       {/* Station Banner Header */}
-      <div className="max-w-7xl mx-auto mb-4 flex flex-col md:flex-row items-center justify-between gap-4 glass-panel-glow rounded-3xl p-4 sm:p-5">
+      <div className="max-w-7xl mx-auto mb-3 flex flex-col md:flex-row items-center justify-between gap-3 glass-panel-glow rounded-3xl p-3.5 sm:p-4">
         <div className="flex items-center gap-3.5">
           <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 p-1 shadow-md flex items-center justify-center shrink-0 border-2 border-white">
             <Trophy className="w-8 h-8 sm:w-9 sm:h-9 text-white" />
@@ -159,7 +149,7 @@ export default function LiveLeaderboard({ onBackToGame }) {
       </div>
 
       {/* 4 Key Stat Cards */}
-      <div className="max-w-7xl mx-auto grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+      <div className="max-w-7xl mx-auto grid grid-cols-2 lg:grid-cols-4 gap-3 mb-3.5">
         <div className="bg-white border-2 border-purple-200 rounded-2xl p-4 shadow-xs flex items-center gap-3.5">
           <div className="w-12 h-12 rounded-2xl bg-purple-100 border border-purple-200 flex items-center justify-center shrink-0">
             <Users className="w-6 h-6 text-purple-600" />
@@ -202,20 +192,20 @@ export default function LiveLeaderboard({ onBackToGame }) {
       </div>
 
       {/* Main Grid */}
-      <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Left: QR Code */}
-        <div className="lg:col-span-4 flex flex-col gap-4">
-          <div className="bg-white border-[3px] border-amber-400 rounded-3xl p-5 text-center shadow-md">
-            <div className="inline-flex items-center gap-1.5 bg-amber-100 border border-amber-300 px-3.5 py-1 rounded-full text-amber-800 text-xs font-heading font-black uppercase tracking-wider mb-3">
+        <div className="lg:col-span-4 flex flex-col gap-3">
+          <div className="bg-white border-[3px] border-amber-400 rounded-3xl p-4 sm:p-5 text-center shadow-md flex-1 flex flex-col justify-center">
+            <div className="inline-flex items-center gap-1.5 bg-amber-100 border border-amber-300 px-3.5 py-1 rounded-full text-amber-800 text-xs font-heading font-black uppercase tracking-wider mb-3 mx-auto">
               <QrCode className="w-3.5 h-3.5" />
               QUÉT MÃ THI ĐƠN NGAY
             </div>
 
-            <div className="bg-white p-3 rounded-2xl shadow-sm inline-block mb-3 border-2 border-slate-200">
+            <div className="bg-white p-2.5 rounded-2xl shadow-sm inline-block mb-3 border-2 border-slate-200 mx-auto">
               {qrDataUrl ? (
-                <img src={qrDataUrl} alt="Mã QR Trạm" className="w-56 h-56 sm:w-64 sm:h-64 object-contain mx-auto" />
+                <img src={qrDataUrl} alt="Mã QR Trạm" className="w-48 h-48 sm:w-56 sm:h-56 object-contain mx-auto" />
               ) : (
-                <div className="w-56 h-56 flex items-center justify-center text-slate-600 font-bold">
+                <div className="w-48 h-48 flex items-center justify-center text-slate-600 font-bold">
                   Đang tạo mã QR...
                 </div>
               )}
@@ -224,7 +214,7 @@ export default function LiveLeaderboard({ onBackToGame }) {
             <h3 className="font-heading font-black text-base text-slate-900 mb-1">
               Học Sinh Quét Mã Vào Thi Ngay
             </h3>
-            <p className="text-xs text-slate-600 leading-relaxed mb-4">
+            <p className="text-xs text-slate-600 leading-relaxed mb-3.5">
               Không cần mã phòng • Tối đa <strong>180 giây</strong> cho 2 vòng • Đua hoàn thành nhanh nhất!
             </p>
 
@@ -236,54 +226,44 @@ export default function LiveLeaderboard({ onBackToGame }) {
               MỞ GIAO DIỆN CHƠI TRÊN MÁY NÀY
             </button>
           </div>
+        </div>
 
-          {/* How to Play Guide Card for Projector */}
-          <div className="bg-white border-2 border-sky-200 rounded-3xl p-4 sm:p-5 shadow-md">
-            <div className="flex items-center gap-2 mb-3">
-              <div className="w-8 h-8 rounded-xl bg-sky-100 border border-sky-200 flex items-center justify-center shrink-0">
-                <BookOpen className="w-4 h-4 text-sky-700" />
-              </div>
-              <h3 className="font-heading font-black text-sm uppercase tracking-wide text-slate-900">
-                Hướng Dẫn Chơi Trạm
-              </h3>
+        {/* Right: Guide Strip + Leaderboard & Attempts */}
+        <div className="lg:col-span-8 flex flex-col gap-3">
+          {/* Compact 3-Step Guide Strip (Always visible in Fullscreen without clipping!) */}
+          <div className="bg-white border-2 border-sky-200 rounded-2xl p-3 shadow-xs">
+            <div className="flex items-center gap-1.5 mb-2">
+              <BookOpen className="w-4 h-4 text-sky-600 shrink-0" />
+              <span className="font-heading font-black text-xs uppercase tracking-wider text-slate-800">
+                Hướng Dẫn Chơi Trạm (Tối đa 180s)
+              </span>
             </div>
-
-            <div className="space-y-2.5 text-xs text-slate-700">
-              <div className="flex items-start gap-2.5 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-                <span className="w-5 h-5 rounded-full bg-amber-400 text-slate-950 font-heading font-black text-[11px] flex items-center justify-center shrink-0 mt-0.5">
-                  1
-                </span>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] text-slate-700">
+              <div className="flex items-start gap-2 bg-slate-50 p-2 rounded-xl border border-slate-200">
+                <span className="w-5 h-5 rounded-full bg-amber-400 text-slate-950 font-heading font-black text-[10px] flex items-center justify-center shrink-0">1</span>
                 <div>
-                  <strong className="text-slate-900 block">Quét mã &amp; Nhập tên</strong>
-                  <span>Quét QR bằng camera điện thoại, điền Họ tên &amp; Trường để vào thi ngay.</span>
+                  <strong className="text-slate-900 block">Quét QR &amp; Nhập tên nhóm</strong>
+                  <span>Điền Tên nhóm để vào thi ngay.</span>
                 </div>
               </div>
-
-              <div className="flex items-start gap-2.5 bg-orange-50/70 p-2.5 rounded-xl border border-orange-200">
-                <span className="w-5 h-5 rounded-full bg-orange-500 text-white font-heading font-black text-[11px] flex items-center justify-center shrink-0 mt-0.5">
-                  2
-                </span>
+              <div className="flex items-start gap-2 bg-orange-50/70 p-2 rounded-xl border border-orange-200">
+                <span className="w-5 h-5 rounded-full bg-orange-500 text-white font-heading font-black text-[10px] flex items-center justify-center shrink-0">2</span>
                 <div>
-                  <strong className="text-orange-800 block">Vòng 1: Ghép 4 Bộ Thẻ Sử</strong>
-                  <span>Chọn đủ 4 thẻ khớp nhau (<em>Sự kiện – Nhân vật – Thời gian – Địa điểm</em>). Hoàn thành xong được xem lý thuyết Vòng 2.</span>
+                  <strong className="text-orange-800 block">Vòng 1: Ghép 4 Bộ Sử</strong>
+                  <span>Ghép 4 thẻ khớp nhau, xong xem lý thuyết Vòng 2.</span>
                 </div>
               </div>
-
-              <div className="flex items-start gap-2.5 bg-sky-50/70 p-2.5 rounded-xl border border-sky-200">
-                <span className="w-5 h-5 rounded-full bg-sky-500 text-white font-heading font-black text-[11px] flex items-center justify-center shrink-0 mt-0.5">
-                  3
-                </span>
+              <div className="flex items-start gap-2 bg-sky-50/70 p-2 rounded-xl border border-sky-200">
+                <span className="w-5 h-5 rounded-full bg-sky-500 text-white font-heading font-black text-[10px] flex items-center justify-center shrink-0">3</span>
                 <div>
-                  <strong className="text-sky-800 block">Vòng 2: Lật Thẻ Pháp Luật</strong>
-                  <span>Lật mở ghép đúng <strong>4 cặp</strong> Điều luật &amp; Nội dung trong quỹ thời gian chung <strong>180 giây</strong> để Pass Trạm!</span>
+                  <strong className="text-sky-800 block">Vòng 2: Lật Thẻ Luật</strong>
+                  <span>Ghép 4 cặp Điều luật – Nội dung trong 180s để Pass!</span>
                 </div>
               </div>
             </div>
           </div>
-        </div>
 
-        {/* Right: Leaderboard & Attempts */}
-        <div className="lg:col-span-8 bg-white border-2 border-amber-200 rounded-3xl p-4 sm:p-5 shadow-md flex flex-col">
+          <div className="bg-white border-2 border-amber-200 rounded-3xl p-4 sm:p-5 shadow-md flex-1 flex flex-col">
           <div className="flex items-center justify-between border-b-2 border-slate-100 pb-3 mb-4">
             <div className="flex items-center gap-2">
               <button
@@ -352,10 +332,12 @@ export default function LiveLeaderboard({ onBackToGame }) {
                           {rankBadge}
                           <div className="min-w-0">
                             <div className="font-heading font-black text-slate-900 text-sm truncate">{item.studentName}</div>
-                            <div className="text-xs text-slate-500 flex items-center gap-1 truncate">
-                              <School className="w-3 h-3 shrink-0" />
-                              <span className="truncate">{item.school}</span>
-                            </div>
+                            {item.school && (
+                              <div className="text-xs text-slate-500 flex items-center gap-1 truncate">
+                                <School className="w-3 h-3 shrink-0" />
+                                <span className="truncate">{item.school}</span>
+                              </div>
+                            )}
                           </div>
                         </div>
 
@@ -372,13 +354,6 @@ export default function LiveLeaderboard({ onBackToGame }) {
                               {item.totalScore} đ
                             </div>
                           </div>
-                          <button
-                            onClick={() => handleDeleteAttempt(item)}
-                            className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-500 hover:text-rose-700 border border-rose-200 transition-all cursor-pointer"
-                            title="Xóa lượt thi khỏi BXH"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
                         </div>
                       </div>
                     );
@@ -430,26 +405,17 @@ export default function LiveLeaderboard({ onBackToGame }) {
                               </span>
                             )}
                           </div>
-                          <div className="text-[11px] text-slate-500 font-medium">{att.school}</div>
+                          {att.school && <div className="text-[11px] text-slate-500 font-medium">{att.school}</div>}
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-3">
-                        <div className="text-right">
-                          <div className="font-heading font-black text-sm text-emerald-700 font-mono">
-                            {att.totalTime}s • <span className="text-amber-700 font-sans">{att.totalScore} đ</span>
-                          </div>
-                          <div className="text-[10px] text-slate-400">
-                            {att.completedAt ? new Date(att.completedAt).toLocaleTimeString('vi-VN') : ''}
-                          </div>
+                      <div className="text-right">
+                        <div className="font-heading font-black text-sm text-emerald-700 font-mono">
+                          {att.totalTime}s • <span className="text-amber-700 font-sans">{att.totalScore} đ</span>
                         </div>
-                        <button
-                          onClick={() => handleDeleteAttempt(att)}
-                          className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-500 hover:text-rose-700 border border-rose-200 transition-all cursor-pointer"
-                          title="Xóa lượt thi khỏi BXH"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        <div className="text-[10px] text-slate-400">
+                          {att.completedAt ? new Date(att.completedAt).toLocaleTimeString('vi-VN') : ''}
+                        </div>
                       </div>
                     </div>
                   ))}
@@ -465,6 +431,7 @@ export default function LiveLeaderboard({ onBackToGame }) {
               )}
             </div>
           )}
+          </div>
         </div>
       </div>
     </div>

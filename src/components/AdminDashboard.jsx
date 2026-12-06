@@ -626,7 +626,7 @@ export default function AdminDashboard({ onBackToGame }) {
                     type="text"
                     value={searchKeyword}
                     onChange={(e) => setSearchKeyword(e.target.value)}
-                    placeholder="Tìm tên học sinh, trường..."
+                    placeholder="Tìm tên nhóm..."
                     className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-amber-200 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-yellow-400"
                   />
                 </div>
@@ -669,8 +669,7 @@ export default function AdminDashboard({ onBackToGame }) {
                 <thead>
                   <tr className="border-b border-slate-200 text-slate-600 uppercase font-black tracking-wider text-[11px]">
                     <th className="py-2.5 px-3">STT</th>
-                    <th className="py-2.5 px-3">Thí Sinh</th>
-                    <th className="py-2.5 px-3">Trường</th>
+                    <th className="py-2.5 px-3">Tên Nhóm</th>
                     <th className="py-2.5 px-3 text-center">Vòng 1 (Sử)</th>
                     <th className="py-2.5 px-3 text-center">Vòng 2 (Luật)</th>
                     <th className="py-2.5 px-3 text-center">Tổng Điểm</th>
@@ -683,7 +682,7 @@ export default function AdminDashboard({ onBackToGame }) {
                 <tbody className="divide-y divide-slate-200">
                   {filteredAttempts.length === 0 ? (
                     <tr>
-                      <td colSpan={10} className="py-8 text-center text-slate-400 italic">
+                      <td colSpan={9} className="py-8 text-center text-slate-400 italic">
                         Không tìm thấy lượt thi nào phù hợp.
                       </td>
                     </tr>
@@ -694,7 +693,6 @@ export default function AdminDashboard({ onBackToGame }) {
                         <td className="py-3 px-3">
                           <div className="font-extrabold text-slate-900 text-sm">{item.studentName}</div>
                         </td>
-                        <td className="py-3 px-3 text-slate-600 font-medium">{item.school}</td>
                         <td className="py-3 px-3 text-center">
                           <span className="font-bold text-amber-700">{item.round1Score}đ</span>
                           <span className="text-[10px] text-slate-400 block font-mono">{item.round1Time}s</span>

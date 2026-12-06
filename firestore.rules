@@ -14,7 +14,7 @@ service cloud.firestore {
     // Fields:
     //   - id: string (required, immutable, 1..100 chars, must match attemptId)
     //   - studentName: string (required, 1..100 chars)
-    //   - school: string (required, 1..120 chars)
+    //   - school: string (optional, 0..120 chars)
     //   - round1Score: number (required, 0..100000)
     //   - round1Time: number (required, 0..86400)
     //   - round2Score: number (required, 0..100000)
@@ -135,19 +135,26 @@ service cloud.firestore {
     // ===============================================================
 
     function isValidAttempt(data, attemptId) {
-      let requiredFields = [
+      let allowedFields = [
         'id', 'studentName', 'school',
         'round1Score', 'round1Time',
         'round2Score', 'round2Time',
         'totalScore', 'totalTime',
         'isPassed', 'completedAt'
       ];
-      return hasOnlyAllowedFields(requiredFields) &&
+      let requiredFields = [
+        'id', 'studentName',
+        'round1Score', 'round1Time',
+        'round2Score', 'round2Time',
+        'totalScore', 'totalTime',
+        'isPassed', 'completedAt'
+      ];
+      return hasOnlyAllowedFields(allowedFields) &&
         hasRequiredFields(requiredFields) &&
         validStringLength('id', 1, 100) &&
         data.id == attemptId &&
         validStringLength('studentName', 1, 100) &&
-        validStringLength('school', 1, 120) &&
+        isValidOptionalString('school', 0, 120) &&
         isNumberInRange(data.round1Score, 0, 100000) &&
         isNumberInRange(data.round1Time, 0, 86400) &&
         isNumberInRange(data.round2Score, 0, 100000) &&

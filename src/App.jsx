@@ -39,8 +39,8 @@ export default function App() {
     if (!r1Data?.round1Passed || (r1Data?.remainingTime ?? 0) <= 0) {
       const totalLimit = stationStore.getSettings().totalTimeLimit || 180;
       const resultPayload = {
-        studentName: teamInfo?.studentName || teamInfo?.teamName || 'Thí Sinh FPT',
-        school: teamInfo?.school || 'THCS Cần Thơ',
+        studentName: teamInfo?.teamName || teamInfo?.studentName || 'Nhóm FPT',
+        school: '',
         round1Score: r1Data?.score || 0,
         round1Time: r1Data?.time || totalLimit,
         round1Passed: false,
@@ -72,8 +72,8 @@ export default function App() {
     );
 
     const resultPayload = {
-      studentName: teamInfo?.studentName || teamInfo?.teamName || 'Thí Sinh FPT',
-      school: teamInfo?.school || 'THCS Cần Thơ',
+      studentName: teamInfo?.teamName || teamInfo?.studentName || 'Nhóm FPT',
+      school: '',
       round1Score: round1Result?.score || 0,
       round1Time: round1Result?.time || 0,
       round1Passed: Boolean(round1Result?.round1Passed),
